@@ -9,7 +9,7 @@ from pvz_events import RULE_VERSION, analyze
 
 
 SAMPLES = Path(os.environ.get('PVZ_SAMPLE_DIR', Path(__file__).resolve().parents[2]
-                              / 'pvz-control' / 'tests' / 'fixtures' / 'trajectory'))
+                              / 'pvz-api' / 'tests' / 'fixtures' / 'trajectory'))
 
 
 @unittest.skipUnless('PVZ_SAMPLE_DIR' in os.environ or SAMPLES.is_dir(),

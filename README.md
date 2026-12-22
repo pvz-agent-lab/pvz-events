@@ -1,20 +1,20 @@
 # pvz-events · 离线游戏事件
 
-从已封存的游戏轨迹提取波次、冷却、种植、控制区间、举锤与阵损，并将事件关联到原始帧。规则只使用 [pvz-control 的公共轨迹接口](https://github.com/pvz-agent-lab/pvz-control/blob/7edaa315ba2862e6cd088158129f7c702f8a229c/trajectory.md)。无需游戏、Daemon、原生会话或阵型代码。战术目标和操作意图由调用方解释。
+从已封存的游戏轨迹提取波次、冷却、种植、控制区间、举锤与阵损，并将事件关联到原始帧。规则只使用 [PvZ API 的公共轨迹接口](https://github.com/pvz-agent-lab/pvz-api/blob/7edaa315ba2862e6cd088158129f7c702f8a229c/trajectory.md)。无需游戏、Daemon、原生会话或阵型代码。战术目标和操作意图由调用方解释。
 
 ## 安装
 
 Python 3.10 以上。建议在虚拟环境中操作。以下命令从本仓根目录运行，直接安装已验证的 Reader 版本和当前代码。
 
 ```sh
-python -m pip install "pvz-control @ git+https://github.com/pvz-agent-lab/pvz-control.git@7edaa315ba2862e6cd088158129f7c702f8a229c" .
+python -m pip install "pvz-control @ git+https://github.com/pvz-agent-lab/pvz-api.git@7edaa315ba2862e6cd088158129f7c702f8a229c" .
 ```
 
-已有相邻的 `pvz-control` 源码时，可运行 `python -m pip install ../pvz-control .`。包版本 `0.1.0` 的依赖范围见 [pyproject.toml](pyproject.toml)。记录中使用的规则版本 `pvz-events/0.1` 独立于安装包版本和轨迹格式版本。
+仓库现名为 `pvz-api`，Python 依赖仍声明为 `pvz-control`，导入名为 `pvz_control`。已有相邻的 `pvz-api` 源码时，可运行 `python -m pip install ../pvz-api .`。包版本 `0.1.0` 的依赖范围见 [pyproject.toml](pyproject.toml)。记录中使用的规则版本 `pvz-events/0.1` 独立于安装包版本和轨迹格式版本。
 
 ## 示例
 
-从[公共实录](https://github.com/pvz-agent-lab/pvz-control/tree/7edaa315ba2862e6cd088158129f7c702f8a229c/tests/fixtures/trajectory)取得 `hammer.pvz`，将文件放在当前目录。
+从[公共实录](https://github.com/pvz-agent-lab/pvz-api/tree/7edaa315ba2862e6cd088158129f7c702f8a229c/tests/fixtures/trajectory)取得 `hammer.pvz`，将文件放在当前目录。
 
 ```python
 from pvz_control.trajectory import Recording
@@ -49,13 +49,13 @@ assert report.status("hammer_hit") == "not_collected"
 
 ## 回归测试
 
-安装后在仓库根目录运行 `python -I -m unittest discover -s tests -v`。合成样例直接使用公开 Writer 生成。两组实录只保存在 `pvz-control`，默认从 `../pvz-control/tests/fixtures/trajectory` 读取，也可设置 `PVZ_SAMPLE_DIR` 指向同时含 `recovery.pvz` 和 `hammer.pvz` 的目录。
+安装后在仓库根目录运行 `python -I -m unittest discover -s tests -v`。合成样例直接使用公开 Writer 生成。两组实录只保存在 `pvz-api`，默认从 `../pvz-api/tests/fixtures/trajectory` 读取，也可设置 `PVZ_SAMPLE_DIR` 指向同时含 `recovery.pvz` 和 `hammer.pvz` 的目录。
 
 未指定路径且没有相邻样例目录时，仅跳过两项实录测试。要强制验证全部 6 项，可在设置样例目录后运行同一条命令。显式指定目录后缺文件会报错。
 
 ```powershell
-$env:PVZ_SAMPLE_DIR = "../pvz-control/tests/fixtures/trajectory"
+$env:PVZ_SAMPLE_DIR = "../pvz-api/tests/fixtures/trajectory"
 python -I -m unittest discover -s tests -v
 ```
 
-Bash 可用 `PVZ_SAMPLE_DIR=../pvz-control/tests/fixtures/trajectory python -I -m unittest discover -s tests -v`。命中与伤害来源需另行采集，普通查询不会触发在线重放。
+Bash 可用 `PVZ_SAMPLE_DIR=../pvz-api/tests/fixtures/trajectory python -I -m unittest discover -s tests -v`。命中与伤害来源需另行采集，普通查询不会触发在线重放。
