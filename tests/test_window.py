@@ -18,6 +18,15 @@ class Window(unittest.TestCase):
         self.assertEqual([(p['id'],p['max_observed_hp_drop'],p['missing_tick']) for p in changes],
                          [(7,11,None),(8,0,2)])
 
+    def test_targeted_shovel_with_shell(self):
+        pea = dict(id=7, type=0, row=1, col=2, hp=300, crushed=False)
+        shell = dict(pea, id=8, type=30, hp=4000)
+        obs = dict(plants=[pea, shell], zombies=[])
+        r = summarize_window(obs, [([1, None, [[8, 4000]], 0], 7)], 0, 1)
+        self.assertEqual(r['explicit_plant_removals'][0]['id'], 7)
+        self.assertEqual(r['explicit_shell_removals'], [])
+        self.assertEqual(r['plant_changes'], [])
+
     def test_hammer_and_deliberate_removal(self):
         obs=dict(plants=[dict(id=5,type=30,row=2,col=2,hp=3460,crushed=False)],
                  zombies=[dict(giant(42,215,2),state=70)])

@@ -3,10 +3,10 @@ from .rules import RULE_VERSION, dying, hammering
 
 
 def summarize_window(current, changes, target, start_tick):
-    """Summarize an ordered window. Each entry is (record.project row, shovel cell).
+    """Summarize an ordered window. Each entry is (record.project row, confirmed shovel).
 
     The caller provides the parent, the target ID used for every projection
-    (0 means none), and a cell only for a confirmed shovel action. These compact
+    (0 means none), and an ordinary plant ID, shell cell, or None. These compact
     samples cannot establish damage attribution or replace a sealed trajectory.
     """
     initial = {p['id']: p for p in current['plants'] if not p['crushed']}
@@ -37,8 +37,9 @@ def summarize_window(current, changes, target, start_tick):
                 continue
             if key in alive:
                 low[key] = min(low[key], alive[key])
-            elif (shovel and plant['type'] == 30
-                  and (plant['row'], plant['col']) == tuple(shovel)):
+            elif ((type(shovel) is int and shovel == key and plant['type'] != 30)
+                  or (isinstance(shovel, (tuple, list)) and plant['type'] == 30
+                      and (plant['row'], plant['col']) == tuple(shovel))):
                 removed[key] = dict(tick=tick, id=key, row=plant['row'], col=plant['col'],
                                     hp_before=previous[key])
             else:
@@ -70,4 +71,6 @@ def summarize_window(current, changes, target, start_tick):
                        first_hammer_tick=hammer, first_death_state_tick=death,
                        first_missing_tick=disappeared, damage_source=None)
     return dict(rule_version=RULE_VERSION, plant_changes=changed,
-                explicit_shell_removals=list(removed.values()), target=subject)
+                explicit_shell_removals=[v for k, v in removed.items() if initial[k]['type'] == 30],
+                explicit_plant_removals=[v for k, v in removed.items() if initial[k]['type'] != 30],
+                target=subject)
