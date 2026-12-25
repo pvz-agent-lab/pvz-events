@@ -1,10 +1,10 @@
 """Evidence-based observations. No game connection or formation-specific policy."""
 from dataclasses import dataclass
 
-from pvz_control.trajectory import FrameRef
+from pvz_api.trajectory import FrameRef
 
 
-RULE_VERSION = 'pvz-events/0.1'
+RULE_VERSION = 'pvz-events/0.1.2'
 _NEEDS = {
     'wave_start': {'wave', 'refresh'}, 'refresh_jump': {'wave', 'refresh'},
     'card_full': {'cards'}, 'card_usable': {'cards'}, 'plant': {'cards', 'plants'},
@@ -127,6 +127,9 @@ def _plants(report, before, after):
         if key in now:
             if p['hp'] != now[key]['hp']:
                 report.add('hp_change', pair, dict(info, before=p['hp'], after=now[key]['hp']))
+            continue
+        if after.op == 'commit.shovel' and after.params.get('plant_id') == key:
+            report.add('shovel', pair, dict(info, hp_before=p['hp']), 'action')
             continue
         if (after.op == 'commit.shovel-shell' and p['type'] == 30
                 and (p['row'], p['col']) == (after.params['row'], after.params['col'])):

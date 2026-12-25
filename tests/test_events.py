@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from pvz_control.trajectory import FrameRef, Recording, Writer
+from pvz_api.trajectory import FrameRef, Recording, Writer
 from pvz_events import RULE_VERSION, analyze, summarize_window
 
 
@@ -127,6 +127,28 @@ class Interpretations(unittest.TestCase):
                 w.append('test', 'run', op='advance', params={'ticks': len(states)-1},
                          executed_ticks=len(states)-1, frames=states[1:])
             return Recording.open(path).branch('test')
+
+    def test_shovel_requires_matching_action_and_disappearance(self):
+        pea = dict(id=12, type=0, hp=300, row=2, col=1, crushed=False)
+        shell = dict(pea, id=13, type=30, hp=4000)
+        history = self._record([dict(tick=1, state=dict(plants=[pea, shell])),
+                                dict(tick=2, state=dict(plants=[shell]))], fields=['plants'])
+        before, after = history.frames()
+
+        class View:
+            branch_id = history.branch_id
+            coverage = history.coverage
+
+            def frames(self, start):
+                yield before
+                yield replace(after, tick=before.tick, op='commit.shovel',
+                              params={'plant_id': target_id})
+
+        for target_id, expected in [(12, 'shovel'), (13, 'plant_disappeared')]:
+            report = analyze(View())
+            self.assertEqual([e.kind for e in report.events], [expected])
+            self.assertEqual(report.events[0].data['id'], 12)
+            self.assertEqual(report.status('damage_source'), 'not_collected')
 
     def test_hammer_at_start_cannot_establish_hit(self):
         giant = dict(id=7, type=23, state=70, hp=20, lane=2, freeze=0, slow=0)
