@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from pvz_control.trajectory import FrameRef, Recording, Writer
+from pvz_api.trajectory import FrameRef, Recording, Writer
 from pvz_events import RULE_VERSION, analyze, summarize_window
 
 

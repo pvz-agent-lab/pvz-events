@@ -1,7 +1,7 @@
 """Evidence-based observations. No game connection or formation-specific policy."""
 from dataclasses import dataclass
 
-from pvz_control.trajectory import FrameRef
+from pvz_api.trajectory import FrameRef
 
 
 RULE_VERSION = 'pvz-events/0.1.2'

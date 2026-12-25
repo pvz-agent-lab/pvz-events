@@ -4,15 +4,16 @@
 
 ## 安装
 
-Python 3.10 以上。建议在虚拟环境中操作。以下命令从本仓根目录运行，直接安装已验证的 Reader 版本和当前代码。
+Python 3.10 以上。请在新虚拟环境中使用配套的 `pvz-api` 源码或 wheel。以下命令假设两个仓库相邻，且已检出改名后的 0.4 开发版。
 
 ```sh
-python -m pip install "pvz-control @ git+https://github.com/pvz-agent-lab/pvz-api.git@331bf0f8f23a303c2d0f7bef17de7c24832e8f57" .
+python -m pip install ../pvz-api .
+python -m pip check
 ```
 
-仓库现名为 `pvz-api`，Python 依赖仍声明为 `pvz-control`，导入名为 `pvz_control`。已有相邻的 `pvz-api` 源码时，可运行 `python -m pip install ../pvz-api .`。包版本 `0.1.2` 的依赖范围见 [pyproject.toml](pyproject.toml)。记录中使用的规则版本 `pvz-events/0.1.2` 独立于安装包版本和轨迹格式版本。
+如果一局里铲过普通植物，或者关掉游戏后又从之前的保存点接着玩，旧版读取工具可能打不开这份录像。安装新版事件包时会要求配套的 `pvz-api`，它负责读懂这些记录。分析录像不需要启动游戏。已安装 `pvz-control` 的环境请先迁移旧依赖，避免两个包同时写入兼容目录。
 
-含 `commit.shovel` 的轨迹需要支持该动作的 pvz-api Reader（806fc22 或后续兼容提交）。上面的旧版安装命令只适用于原有动作集。主动移除同时要求动作回执和对应对象消失。单独的 HP 差值不会生成攻击者或击杀归属。
+包版本见 [pyproject.toml](pyproject.toml)，轨迹中的规则版本仍为 `pvz-events/0.1.2`。主动移除同时要求动作回执和对应对象消失。单独的 HP 差值不会生成攻击者或击杀归属。
 
 ## 观察窗口
 
@@ -27,7 +28,7 @@ python -m pip install "pvz-control @ git+https://github.com/pvz-agent-lab/pvz-ap
 从[公共实录](https://github.com/pvz-agent-lab/pvz-api/tree/331bf0f8f23a303c2d0f7bef17de7c24832e8f57/tests/fixtures/trajectory)取得 `hammer.pvz`，将文件放在当前目录。
 
 ```python
-from pvz_control.trajectory import Recording
+from pvz_api.trajectory import Recording
 from pvz_events import analyze
 
 record = Recording.open("hammer.pvz")
