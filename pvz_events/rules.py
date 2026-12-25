@@ -90,10 +90,19 @@ def _clock_and_cards(report, before, after):
             report.add('card_usable', pair, key)
 
 
+def hammering(kind, state):
+    """Observed phase only. This cannot establish a hit."""
+    return kind in (23, 32) and state == 70
+
+
+def dying(state):
+    return state in (1, 2, 3)
+
+
 def _new_freezes(before, after):
     old = {z['id']: z['freeze'] for z in before.state.get('zombies', ())}
     return [z['id'] for z in after.state.get('zombies', ())
-            if z['hp'] > 0 and z['state'] not in (1, 2, 3)
+            if z['hp'] > 0 and not dying(z['state'])
             and z['id'] in old and z['freeze'] > old[z['id']]]
 
 
@@ -153,10 +162,9 @@ def _observe_target(report, before, frame, intervals):
     if not current:
         return
     report._seen_target = True
-    for kind, states in (('hammer_observed', (70,)), ('death_observed', (1, 2, 3))):
-        if kind == 'hammer_observed' and current['type'] not in (23, 32):
-            continue
-        if current['state'] in states and (not old or old['state'] not in states):
+    for kind, matches in (('hammer_observed', lambda z: hammering(z['type'], z['state'])),
+                          ('death_observed', lambda z: dying(z['state']))):
+        if matches(current) and (not old or not matches(old)):
             evidence = (before, frame) if old else (frame,)
             report.add(kind, evidence, dict(id=target, at_start=before is None), precision='observed')
 

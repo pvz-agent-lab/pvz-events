@@ -1,11 +1,12 @@
 """Rule tests and two optional integrations with the public Reader fixtures."""
+from dataclasses import replace
 import os
 from pathlib import Path
 import tempfile
 import unittest
 
 from pvz_control.trajectory import FrameRef, Recording, Writer
-from pvz_events import RULE_VERSION, analyze
+from pvz_events import RULE_VERSION, analyze, summarize_window
 
 
 SAMPLES = Path(os.environ.get('PVZ_SAMPLE_DIR', Path(__file__).resolve().parents[2]
@@ -29,6 +30,11 @@ class PublicRecordings(unittest.TestCase):
         self.assertEqual(jump.evidence[-1], FrameRef('recover02', 's42', 100))
         self.assertEqual([(e.kind, e.tick) for e in report.events if e.data.get('slot') == 1],
                          [('plant', 1281), ('card_full', 6281), ('card_usable', 6282), ('plant', 6976)])
+        ready, placed = [e for e in report.events if e.data.get('slot') == 1
+                         and e.kind in ('card_usable', 'plant') and e.tick > 1281]
+        self.assertEqual(placed.tick - ready.tick, 694)
+        self.assertEqual([record.frame(e.evidence[-1]).tick for e in (ready, placed)],
+                         [6282, 6976])
         ice = next(e for e in report.events if e.tick == 4696 and e.kind == 'plant')
         change = next(e for e in report.events if e.kind == 'transform')
         effect = next(e for e in report.events if e.tick == 5116 and e.kind == 'ice_effect')
@@ -41,11 +47,38 @@ class PublicRecordings(unittest.TestCase):
                          [('freeze_interval', 5116, 5543), ('freeze_interval', 7076, 7382),
                           ('slow_interval', 5116, 9074)])
 
+    def test_real_control_gap(self):
+        branch = Recording.open(SAMPLES / 'recovery.pvz').branch('b1')
+
+        class Masked:
+            branch_id = branch.branch_id
+            coverage = branch.coverage
+
+            def frames(self, start):
+                for frame in branch.frames(start=start):
+                    if 5200 <= frame.tick <= 5202:
+                        state = dict(frame.state)
+                        del state['zombies']
+                        frame = replace(frame, state=state)
+                    yield frame
+
+        report = analyze(Masked(), target=3758686208)
+        self.assertEqual({e.tick for e in report.events if e.kind == 'gap'}, {5200, 5201, 5202})
+        for kind, end in [('freeze_interval', 5543), ('slow_interval', 9074)]:
+            spans = [(e.data['start_tick'], e.data['end_tick'])
+                     for e in report.events if e.kind == kind]
+            self.assertEqual(spans[:2], [(5116, 5199), (5203, end)])
+
     def test_hammer_does_not_imply_hit(self):
         record = Recording.open(SAMPLES / 'hammer.pvz')
         for name in ('keep', 'shovel'):
             branch = record.branch(name)
             report = analyze(branch, target=3749380103, start=branch.parent)
+            again = analyze(branch, target=3749380103, start=branch.parent)
+            self.assertEqual(report.events, again.events)
+            for event in report.events:
+                self.assertEqual(event.as_dict()['rule_version'], RULE_VERSION)
+                self.assertEqual(record.frame(event.evidence[-1]).tick, event.tick)
             self.assertEqual(report.status('hammer_hit'), 'not_collected')
             self.assertEqual(report.status('damage_source'), 'not_collected')
             self.assertEqual(report.status('hammer_observed'), 'confirmed')
@@ -57,6 +90,29 @@ class PublicRecordings(unittest.TestCase):
                        if e.kind == 'hp_change' and e.data['type'] == 30]
             removals = [e.data['hp_before'] for e in report.events if e.kind == 'shovel']
             self.assertEqual((sum(changes), removals), (24, []) if name == 'keep' else (0, [3460]))
+            frames = iter(branch.frames(start=branch.parent))
+            parent = next(frames)
+            rows = []
+            for frame in frames:
+                item = next(([z['lane'], z['type'], z['hp'], z['state']]
+                             for z in frame.state['zombies'] if z['id'] == 3749380103), None)
+                plants = [[p['id'], p['hp']] for p in frame.state['plants'] if not p['crushed']]
+                cell = ((frame.params['row'], frame.params['col'])
+                        if frame.op == 'commit.shovel-shell' else None)
+                rows.append(([frame.tick, item, plants, frame.state['wave']], cell))
+            summary = summarize_window(parent.state, rows, 3749380103, parent.tick)
+            self.assertEqual(summary['rule_version'], RULE_VERSION)
+            target = summary['target']
+            self.assertTrue(target['hammer_at_parent'])
+            self.assertEqual((target['first_hammer_tick'], target['first_death_state_tick']),
+                             (5306, 5331))
+            self.assertIsNone(target['damage_source'])
+            self.assertEqual([(p['id'], p['max_observed_hp_drop'])
+                              for p in summary['plant_changes'] if p['type'] == 30],
+                             [(3697541123, 24)] if name == 'keep' else [])
+            self.assertEqual([(p['id'], p['hp_before'], p['tick'])
+                              for p in summary['explicit_shell_removals']],
+                             [] if name == 'keep' else [(3697541123, 3460, 5306)])
         self.assertEqual(analyze(branch, target=999).status('death_observed'), 'not_collected')
 
 
