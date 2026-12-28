@@ -1,13 +1,13 @@
 # pvz-events · 离线游戏事件
 
-从已封存的游戏轨迹提取波次、冷却、种植、控制区间、举锤与阵损，并将事件关联到原始帧。完整实录分析使用 [PvZ API 的公共轨迹接口](https://github.com/pvz-agent-lab/pvz-api/blob/124fff5ca31a7f5bad8cd95e38262e7140b08bc6/trajectory.md)。无需游戏、Daemon、原生会话或阵型代码。战术目标和操作意图由调用方解释。
+从已封存的游戏轨迹提取波次、冷却、种植、控制区间、举锤与阵损，并将事件关联到原始帧。完整实录分析使用 [PvZ API 的公共轨迹接口](https://github.com/pvz-agent-lab/pvz-api/blob/v0.4.0-rc.1/trajectory.md)。无需游戏、Daemon、原生会话或阵型代码。战术目标和操作意图由调用方解释。
 
 ## 安装
 
-Python 3.10 以上。请在新虚拟环境中使用配套的 `pvz-api` 源码或 wheel。以下命令从事件仓库根目录安装，固定到已合入的 API 源码。两个仓库相邻且已经检出对应的 0.4 开发版时，也可用本地路径 `../pvz-api` 替换引号内的依赖。
+Python 3.10 以上。请在新虚拟环境中通过源码标签安装配套的 `pvz-api` 与本包。以下命令从事件仓库根目录安装，固定到 `v0.4.0-rc.1` 预发布标签。两个仓库相邻且已经检出对应版本时，也可用本地路径 `../pvz-api` 替换引号内的依赖。
 
 ```sh
-python -m pip install "pvz-api @ git+https://github.com/pvz-agent-lab/pvz-api.git@124fff5ca31a7f5bad8cd95e38262e7140b08bc6" .
+python -m pip install "pvz-api @ git+https://github.com/pvz-agent-lab/pvz-api.git@v0.4.0-rc.1" .
 python -m pip check
 ```
 
@@ -25,7 +25,7 @@ python -m pip check
 
 ## 示例
 
-从[公共实录](https://github.com/pvz-agent-lab/pvz-api/tree/124fff5ca31a7f5bad8cd95e38262e7140b08bc6/tests/fixtures/trajectory)取得 `hammer.pvz`，将文件放在当前目录。
+从[公共实录](https://github.com/pvz-agent-lab/pvz-api/tree/v0.4.0-rc.1/tests/fixtures/trajectory)取得 `hammer.pvz`，将文件放在当前目录。
 
 ```python
 from pvz_api.trajectory import Recording
